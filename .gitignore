@@ -1,0 +1,29 @@
+# Cadence simulation & synthesis temporary / binary artifacts
+xcelium.d/
+INCA_libs/
+*.vcd
+*.shm/
+*.log
+*.log*
+*.cmd
+*.cmd*
+*.db
+fv/
+timingReports/
+*.enc
+*.enc.dat/
+*.key
+.cadence/
+.simvision/
+CDS.log*
+
+# Never commit licensed PDK / foundry files
+*.lib
+*.lef
+*.gds
+*.sp
+qrcTechFile
+
+# OS clutter
+.DS_Store
+Thumbs.db

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>10T 2R1W Multi-Port Register File Bitcell — CMOS MOSFET Schematic</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body {
+    font-family: 'Segoe UI', Calibri, sans-serif;
+    color: #0f172a;
+    background: #ffffff;
+    margin: 0;
+    padding: 12px 16px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2.5px solid #0f172a;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .header h1 { margin: 0; font-size: 16pt; color: #0f172a; }
+  .header p  { margin: 2px 0 0 0; font-size: 9.2pt; color: #475569; }
+  .badge {
+    font-family: 'Consolas', monospace;
+    font-size: 8.5pt;
+    font-weight: 700;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .schematic-frame {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fcfdff;
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.3pt;
+  }
+  th {
+    background: #0f172a;
+    color: #ffffff;
+    text-align: left;
+    padding: 5px 8px;
+  }
+  td {
+    padding: 4.5px 8px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .mono { font-family: 'Consolas', monospace; font-weight: 700; }
+  .note-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-left: 4px solid #059669;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 8.5pt;
+    line-height: 1.45;
+  }
+  .note-box h3 { margin: 0 0 4px 0; font-size: 9.5pt; color: #065f46; }
+  .note-box ul { margin: 0; padding-left: 16px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>Transistor-Level CMOS MOSFET Schematic: 10T 2R1W Multi-Port Register File Bitcell</h1>
+      <p>Cross-Coupled CMOS Storage Core (M1&ndash;M4) + Differential Write Port (M5&ndash;M6) + Two Decoupled Read Ports (M7&ndash;M8 &amp; M9&ndash;M10)</p>
+    </div>
+    <div class="badge">45nm CMOS &bull; VDD = 1.08 V &bull; Zero Read-Disturb</div>
+  </div>
+
+  <div class="schematic-frame">
+    <svg viewBox="0 0 1120 450" style="width:100%; height:auto; display:block;">
+      <defs>
+        <!-- Reusable PMOS vertical symbol (gate left, bubble on gate, D/S top-bottom) -->
+        <!-- Drawn inline for crystal clarity -->
+      </defs>
+
+      <!-- Subtle Zone Shading -->
+      <rect x="20"  y="28" width="215" height="390" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-dasharray="5 4"/>
+      <text x="127" y="48" text-anchor="middle" fill="#1d4ed8" font-size="12" font-weight="700">READ PORT 1 (Decoupled)</text>
+
+      <rect x="255" y="28" width="610" height="390" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+      <text x="560" y="48" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">6T STORAGE CORE (M1&ndash;M4) + WRITE ACCESS (M5&ndash;M6)</text>
+
+      <rect x="885" y="28" width="215" height="390" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-dasharray="5 4"/>
+      <text x="992" y="48" text-anchor="middle" fill="#047857" font-size="12" font-weight="700">READ PORT 2 (Decoupled)</text>
+
+      <!-- ================= VDD RAIL ================= -->
+      <line x1="390" y1="74" x2="730" y2="74" stroke="#dc2626" stroke-width="3"/>
+      <text x="560" y="67" text-anchor="middle" fill="#dc2626" font-family="Consolas" font-size="13" font-weight="700">VDD (1.08 V)</text>
+
+      <!-- ================= GND RAIL ================= -->
+      <line x1="80" y1="395" x2="1040" y2="395" stroke="#334155" stroke-width="3"/>
+      <text x="560" y="413" text-anchor="middle" fill="#334155" font-family="Consolas" font-size="13" font-weight="700">GND / VSS (0 V)</text>
+
+      <!-- ================= LEFT INVERTER: M1 (PMOS) + M3 (NMOS) ================= -->
+      <!-- M1 PMOS at x=460, y=105..165 -->
+      <line x1="460" y1="74"  x2="460" y2="112" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="460" y1="112" x2="444" y2="112" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="444" y1="112" x2="444" y2="152" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="444" y1="152" x2="460" y2="152" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="460" y1="152" x2="460" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <!-- Gate + PMOS bubble -->
+      <line x1="436" y1="114" x2="436" y2="150" stroke="#0f172a" stroke-width="2.2"/>
+      <circle cx="430" cy="132" r="5" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+      <line x1="425" y1="132" x2="405" y2="132" stroke="#0f172a" stroke-width="2.2"/>
+      <text x="472" y="137" fill="#dc2626" font-family="Consolas" font-size="12" font-weight="700">M1 (PMOS)</text>
+
+      <!-- M3 NMOS at x=460, y=280..340 -->
+      <line x1="460" y1="215" x2="460" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="460" y1="290" x2="444" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="444" y1="290" x2="444" y2="330" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="444" y1="330" x2="460" y2="330" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="460" y1="330" x2="460" y2="395" stroke="#0f172a" stroke-width="2.2"/>
+      <circle cx="460" cy="395" r="4" fill="#334155"/>
+      <!-- Gate -->
+      <line x1="436" y1="292" x2="436" y2="328" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="436" y1="310" x2="405" y2="310" stroke="#0f172a" stroke-width="2.2"/>
+      <text x="472" y="315" fill="#0369a1" font-family="Consolas" font-size="12" font-weight="700">M3 (NMOS)</text>
+
+      <!-- Common Gate of Left Inverter (connected to Q_bar) -->
+      <line x1="405" y1="132" x2="405" y2="310" stroke="#0f172a" stroke-width="2.2"/>
+
+      <!-- ================= RIGHT INVERTER: M2 (PMOS) + M4 (NMOS) ================= -->
+      <!-- M2 PMOS at x=660, y=105..165 -->
+      <line x1="660" y1="74"  x2="660" y2="112" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="660" y1="112" x2="676" y2="112" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="676" y1="112" x2="676" y2="152" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="676" y1="152" x2="660" y2="152" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="660" y1="152" x2="660" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <!-- Gate + PMOS bubble -->
+      <line x1="684" y1="114" x2="684" y2="150" stroke="#0f172a" stroke-width="2.2"/>
+      <circle cx="690" cy="132" r="5" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+      <line x1="695" y1="132" x2="715" y2="132" stroke="#0f172a" stroke-width="2.2"/>
+      <text x="580" y="137" fill="#dc2626" font-family="Consolas" font-size="12" font-weight="700">M2 (PMOS)</text>
+
+      <!-- M4 NMOS at x=660, y=280..340 -->
+      <line x1="660" y1="215" x2="660" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="660" y1="290" x2="676" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="676" y1="290" x2="676" y2="330" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="676" y1="330" x2="660" y2="330" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="660" y1="330" x2="660" y2="395" stroke="#0f172a" stroke-width="2.2"/>
+      <circle cx="660" cy="395" r="4" fill="#334155"/>
+      <!-- Gate -->
+      <line x1="684" y1="292" x2="684" y2="328" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="684" y1="310" x2="715" y2="310" stroke="#0f172a" stroke-width="2.2"/>
+      <text x="580" y="315" fill="#0369a1" font-family="Consolas" font-size="12" font-weight="700">M4 (NMOS)</text>
+
+      <!-- Common Gate of Right Inverter (connected to Q) -->
+      <line x1="715" y1="132" x2="715" y2="310" stroke="#0f172a" stroke-width="2.2"/>
+
+      <!-- ================= CROSS-COUPLED STORAGE NODES Q & QB ================= -->
+      <!-- Node Q (x=460, y=215) to Right Inverter Gate (x=715, y=200) -->
+      <circle cx="460" cy="215" r="5" fill="#0284c7"/>
+      <line x1="460" y1="215" x2="545" y2="215" stroke="#0284c7" stroke-width="2.4"/>
+      <line x1="545" y1="215" x2="575" y2="195" stroke="#0284c7" stroke-width="2.4"/>
+      <line x1="575" y1="195" x2="715" y2="195" stroke="#0284c7" stroke-width="2.4"/>
+      <circle cx="715" cy="195" r="4" fill="#0284c7"/>
+      <text x="480" y="205" fill="#0284c7" font-family="Consolas" font-size="14" font-weight="700">Q</text>
+
+      <!-- Node Q_bar (x=660, y=215) to Left Inverter Gate (x=405, y=235) -->
+      <circle cx="660" cy="215" r="5" fill="#7c3aed"/>
+      <line x1="660" y1="215" x2="575" y2="215" stroke="#7c3aed" stroke-width="2.4"/>
+      <line x1="575" y1="215" x2="545" y2="235" stroke="#7c3aed" stroke-width="2.4"/>
+      <line x1="545" y1="235" x2="405" y2="235" stroke="#7c3aed" stroke-width="2.4"/>
+      <circle cx="405" cy="235" r="4" fill="#7c3aed"/>
+      <text x="620" y="205" fill="#7c3aed" font-family="Consolas" font-size="14" font-weight="700">Q&#x0305;</text>
+
+      <!-- ================= WRITE ACCESS TRANSISTORS: M5 & M6 (NMOS) ================= -->
+      <!-- WWL Horizontal Line -->
+      <line x1="270" y1="175" x2="850" y2="175" stroke="#d97706" stroke-width="2.4"/>
+      <text x="560" y="168" text-anchor="middle" fill="#b45309" font-family="Consolas" font-size="12.5" font-weight="700">WWL (Write Wordline &larr; Write Decoder &amp; Clk)</text>
+
+      <!-- M5 (Left Write NMOS) connecting WBL (x=285) to Q (x=460) -->
+      <line x1="285" y1="74"  x2="285" y2="375" stroke="#d97706" stroke-width="2.5"/>
+      <text x="285" y="66" text-anchor="middle" fill="#b45309" font-family="Consolas" font-size="12" font-weight="700">WBL</text>
+      <circle cx="285" cy="215" r="4" fill="#d97706"/>
+      <line x1="285" y1="215" x2="325" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="325" y1="215" x2="325" y2="201" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="325" y1="201" x2="365" y2="201" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="365" y1="201" x2="365" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="365" y1="215" x2="460" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <!-- M5 Gate -->
+      <line x1="327" y1="193" x2="363" y2="193" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="345" y1="193" x2="345" y2="175" stroke="#d97706" stroke-width="2.2"/>
+      <circle cx="345" cy="175" r="4" fill="#d97706"/>
+      <text x="345" y="232" text-anchor="middle" fill="#0369a1" font-family="Consolas" font-size="11.5" font-weight="700">M5 (NMOS)</text>
+
+      <!-- M6 (Right Write NMOS) connecting Q_bar (x=660) to WBL_b (x=835) -->
+      <line x1="835" y1="74"  x2="835" y2="375" stroke="#d97706" stroke-width="2.5"/>
+      <text x="835" y="66" text-anchor="middle" fill="#b45309" font-family="Consolas" font-size="12" font-weight="700">WBL&#x0305;</text>
+      <circle cx="835" cy="215" r="4" fill="#d97706"/>
+      <line x1="660" y1="215" x2="755" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="755" y1="215" x2="755" y2="201" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="755" y1="201" x2="795" y2="201" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="795" y1="201" x2="795" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="795" y1="215" x2="835" y2="215" stroke="#0f172a" stroke-width="2.2"/>
+      <!-- M6 Gate -->
+      <line x1="757" y1="193" x2="793" y2="193" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="775" y1="193" x2="775" y2="175" stroke="#d97706" stroke-width="2.2"/>
+      <circle cx="775" cy="175" r="4" fill="#d97706"/>
+      <text x="775" y="232" text-anchor="middle" fill="#0369a1" font-family="Consolas" font-size="11.5" font-weight="700">M6 (NMOS)</text>
+
+      <!-- ================= READ PORT 1: M8 (RWL1) + M7 (Q) ================= -->
+      <!-- RBL1 vertical bitline at x=125 -->
+      <line x1="125" y1="80" x2="125" y2="190" stroke="#2563eb" stroke-width="2.8"/>
+      <text x="125" y="70" text-anchor="middle" fill="#1d4ed8" font-family="Consolas" font-size="13" font-weight="700">RBL1 (Read Data 1)</text>
+      <!-- M8 NMOS (Read Access 1) y=190..240 -->
+      <line x1="125" y1="190" x2="141" y2="190" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="141" y1="190" x2="141" y2="230" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="141" y1="230" x2="125" y2="230" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="149" y1="192" x2="149" y2="228" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="149" y1="210" x2="215" y2="210" stroke="#2563eb" stroke-width="2.2"/>
+      <text x="188" y="203" fill="#1d4ed8" font-family="Consolas" font-size="12" font-weight="700">RWL1</text>
+      <text x="54"  y="214" fill="#0369a1" font-family="Consolas" font-size="11.5" font-weight="700">M8 (NMOS)</text>
+      <!-- M7 NMOS (Read Driver 1, gate driven by Q!) y=290..330 -->
+      <line x1="125" y1="230" x2="125" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="125" y1="290" x2="141" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="141" y1="290" x2="141" y2="330" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="141" y1="330" x2="125" y2="330" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="125" y1="330" x2="125" y2="395" stroke="#0f172a" stroke-width="2.2"/>
+      <circle cx="125" cy="395" r="4" fill="#334155"/>
+      <line x1="149" y1="292" x2="149" y2="328" stroke="#0f172a" stroke-width="2.2"/>
+      <text x="54"  y="314" fill="#0369a1" font-family="Consolas" font-size="11.5" font-weight="700">M7 (NMOS)</text>
+      <!-- Route Q to M7 Gate (via bottom channel y=358 to avoid clutter) -->
+      <line x1="460" y1="215" x2="460" y2="262" stroke="#0284c7" stroke-width="2.2"/>
+      <line x1="460" y1="262" x2="210" y2="262" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="6 3"/>
+      <line x1="210" y1="262" x2="210" y2="310" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="6 3"/>
+      <line x1="210" y1="310" x2="149" y2="310" stroke="#0284c7" stroke-width="2.2"/>
+      <text x="172" y="303" fill="#0284c7" font-family="Consolas" font-size="11.5" font-weight="700">from Q</text>
+
+      <!-- ================= READ PORT 2: M10 (RWL2) + M9 (Q_bar) ================= -->
+      <!-- RBL2 vertical bitline at x=995 -->
+      <line x1="995" y1="80" x2="995" y2="190" stroke="#059669" stroke-width="2.8"/>
+      <text x="995" y="70" text-anchor="middle" fill="#047857" font-family="Consolas" font-size="13" font-weight="700">RBL2 (Read Data 2)</text>
+      <!-- M10 NMOS (Read Access 2) y=190..230 -->
+      <line x1="995" y1="190" x2="979" y2="190" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="979" y1="190" x2="979" y2="230" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="979" y1="230" x2="995" y2="230" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="971" y1="192" x2="971" y2="228" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="971" y1="210" x2="905" y2="210" stroke="#059669" stroke-width="2.2"/>
+      <text x="904" y="203" fill="#047857" font-family="Consolas" font-size="12" font-weight="700">RWL2</text>
+      <text x="1008" y="214" fill="#0369a1" font-family="Consolas" font-size="11.5" font-weight="700">M10 (NMOS)</text>
+      <!-- M9 NMOS (Read Driver 2, gate driven by Q_bar!) y=290..330 -->
+      <line x1="995" y1="230" x2="995" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="995" y1="290" x2="979" y2="290" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="979" y1="290" x2="979" y2="330" stroke="#0f172a" stroke-width="2.8"/>
+      <line x1="979" y1="330" x2="995" y2="330" stroke="#0f172a" stroke-width="2.2"/>
+      <line x1="995" y1="330" x2="995" y2="395" stroke="#0f172a" stroke-width="2.2"/>
+      <circle cx="995" cy="395" r="4" fill="#334155"/>
+      <line x1="971" y1="292" x2="971" y2="328" stroke="#0f172a" stroke-width="2.2"/>
+      <text x="1008" y="314" fill="#0369a1" font-family="Consolas" font-size="11.5" font-weight="700">M9 (NMOS)</text>
+      <!-- Route Q_bar to M9 Gate -->
+      <line x1="660" y1="215" x2="660" y2="262" stroke="#7c3aed" stroke-width="2.2"/>
+      <line x1="660" y1="262" x2="910" y2="262" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 3"/>
+      <line x1="910" y1="262" x2="910" y2="310" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 3"/>
+      <line x1="910" y1="310" x2="971" y2="310" stroke="#7c3aed" stroke-width="2.2"/>
+      <text x="916" y="303" fill="#7c3aed" font-family="Consolas" font-size="11.5" font-weight="700">from Q&#x0305;</text>
+    </svg>
+  </div>
+
+  <div class="info-grid">
+    <table>
+      <thead>
+        <tr><th>MOSFETs</th><th>Type</th><th>Role in Multi-Port Register File Bitcell</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">M1, M2</td><td>PMOS</td><td>Pull-up load transistors of cross-coupled bistable storage latch</td></tr>
+        <tr><td class="mono">M3, M4</td><td>NMOS</td><td>Pull-down driver transistors holding complementary logic states (<span class="mono">Q, Q&#x0305;</span>)</td></tr>
+        <tr><td class="mono">M5, M6</td><td>NMOS</td><td>Write-access pass gates enabled by <span class="mono">WWL</span> to write <span class="mono">WBL / WBL&#x0305;</span></td></tr>
+        <tr><td class="mono">M7, M8</td><td>NMOS</td><td>Decoupled Read Port 1 stack: discharges precharged <span class="mono">RBL1</span> when <span class="mono">RWL1=1 &amp; Q=1</span></td></tr>
+        <tr><td class="mono">M9, M10</td><td>NMOS</td><td>Decoupled Read Port 2 stack: independent simultaneous read via <span class="mono">RWL2 / RBL2</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="note-box">
+      <h3>Viva Key Points (Why 10T Decoupled MOSFET Bitcell?)</h3>
+      <ul>
+        <li><strong>Zero Read-Disturb:</strong> Read currents on <span class="mono">RBL1/RBL2</span> never enter nodes <span class="mono">Q / Q&#x0305;</span> (gates of M7 &amp; M9 isolate the storage latch!).</li>
+        <li><strong>True Simultaneous 2R1W:</strong> Both read ports operate independently while write port updates on clock edge.</li>
+        <li><strong>ASIC vs. Custom Connection:</strong> In our 45nm standard-cell flow (Genus + Innovus), each bit is realized by a <span class="mono">DFFHQX1</span> flip-flop gated by <span class="mono">TLATNTSCAX2</span> + hierarchical CMOS transmission-gate muxes (<span class="mono">MX4XL/MXI2XL</span>).</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>

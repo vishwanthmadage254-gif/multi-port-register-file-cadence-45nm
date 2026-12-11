@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Port Register File — 45nm Cadence ASIC Design &amp; Superscalar Optimization</title>
+
+    <!-- Distinctive Display, Body & Mono Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===========================================
+           THEME CUSTOM PROPERTIES (SILICON DARK)
+           =========================================== */
+        :root {
+            --stage-bg: #05080f;
+            --slide-bg: #090e1a;
+            --surface: #111827;
+            --surface-2: #172033;
+            --border: rgba(148, 163, 184, 0.16);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --cyan: #22d3ee;
+            --cyan-dim: rgba(34, 211, 238, 0.14);
+            --amber: #f59e0b;
+            --amber-dim: rgba(245, 158, 11, 0.14);
+            --emerald: #10b981;
+            --emerald-dim: rgba(16, 185, 129, 0.14);
+            --coral: #fb7185;
+            --font-display: 'Syne', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --duration-normal: 0.55s;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* ===========================================
+           FIXED 16:9 STAGE: MANDATORY BASE STYLES
+           Include this ENTIRE file in every presentation.
+           Slides are authored at 1920x1080 and scaled as a whole.
+           =========================================== */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+            font-family: var(--font-body);
+            color: var(--text-primary);
+        }
+
+        .deck-viewport {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+        }
+
+        .deck-stage {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            transform-origin: 0 0;
+            background: var(--slide-bg, #090e1a);
+        }
+
+        .slide {
+            position: absolute;
+            inset: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            display: block;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            background: var(--slide-bg, #090e1a);
+            padding: 64px 80px 76px 80px;
+        }
+
+        .slide.active,
+        .slide.visible {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 1;
+        }
+
+        img,
+        video,
+        canvas,
+        svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .deck-controls {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(15, 23, 42, 0.86);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            backdrop-filter: blur(10px);
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: #e2e8f0;
+        }
+
+        .deck-controls button {
+            background: rgba(34, 211, 238, 0.14);
+            border: 1px solid rgba(34, 211, 238, 0.35);
+            color: #22d3ee;
+            padding: 4px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .deck-controls button:hover {
+            background: rgba(34, 211, 238, 0.28);
+        }
+
+        @media print {
+            @page { size: 20in 11.25in; margin: 0; }
+            html,
+            body {
+                width: 1920px;
+                height: auto;
+                overflow: visible;
+                background: #090e1a;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .deck-viewport {
+                position: static;
+                overflow: visible;
+                background: #090e1a;
+            }
+
+            .deck-stage {
+                position: static;
+                width: auto;
+                height: auto;
+                transform: none !important;
+                background: none;
+            }
+
+            .slide {
+                position: relative;
+                display: block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+                width: 1920px;
+                height: 1080px;
+                break-after: page;
+                page-break-after: always;
+            }
+
+            .slide .reveal {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+
+            .slide:last-child {
+                break-after: auto;
+                page-break-after: auto;
+            }
+
+            .deck-controls, .edit-hotzone, .edit-toggle, .progress-bar {
+                display: none !important;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+        }
+
+        /* ===========================================
+           BACKGROUND ATMOSPHERE & GRID TEXTURE
+           =========================================== */
+        .slide::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(34, 211, 238, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 211, 238, 0.035) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+        }
+
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(110px);
+            pointer-events: none;
+            opacity: 0.22;
+        }
+        .glow-cyan { width: 640px; height: 640px; background: #06b6d4; top: -180px; right: -120px; }
+        .glow-amber { width: 520px; height: 520px; background: #f59e0b; bottom: -200px; left: -120px; opacity: 0.14; }
+        .glow-emerald { width: 560px; height: 560px; background: #10b981; bottom: -180px; right: -100px; opacity: 0.16; }
+
+        /* ===========================================
+           ANIMATIONS
+           =========================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+        .slide.visible .reveal { opacity: 1; transform: translateY(0); }
+        .slide.visible .reveal:nth-child(2) { transition-delay: 0.08s; }
+        .slide.visible .reveal:nth-child(3) { transition-delay: 0.16s; }
+        .slide.visible .reveal:nth-child(4) { transition-delay: 0.24s; }
+
+        /* ===========================================
+           COMMON SLIDE CHROME & TYPOGRAPHY
+           =========================================== */
+        .slide-inner {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slide-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 32px;
+        }
+
+        .kicker {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 2.2px;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 8px;
+        }
+
+        h1.hero-title {
+            font-family: var(--font-display);
+            font-size: 76px;
+            font-weight: 800;
+            line-height: 1.06;
+            letter-spacing: -1.5px;
+            color: #ffffff;
+            max-width: 1450px;
+        }
+
+        h2.slide-title {
+            font-family: var(--font-display);
+            font-size: 48px;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.8px;
+            color: #ffffff;
+        }
+
+        .slide-num {
+            font-family: var(--font-mono);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 8px 18px;
+            border-radius: 10px;
+        }
+
+        .slide-footer {
+            margin-top: auto;
+            padding-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 15px;
+            color: #64748b;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        /* ===========================================
+           LAYOUT GRIDS & CARDS
+           =========================================== */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; flex: 1; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+        .split-60-40 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 36px; flex: 1; align-items: stretch; }
+        .split-40-60 { display: grid; grid-template-columns: 1fr 1.35fr; gap: 36px; flex: 1; align-items: stretch; }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 28px 32px;
+            display: flex;
+            flex-direction: column;
+        }
+        .card.accent-cyan { border-top: 4px solid var(--cyan); }
+        .card.accent-amber { border-top: 4px solid var(--amber); }
+        .card.accent-emerald { border-top: 4px solid var(--emerald); }
+        .card.accent-coral { border-top: 4px solid var(--coral); }
+
+        .card h3 {
+            font-family: var(--font-display);
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: #ffffff;
+        }
+
+        .card p, .card li {
+            font-size: 21px;
+            line-height: 1.5;
+            color: #cbd5e1;
+        }
+        .card ul { padding-left: 24px; }
+        .card li { margin-bottom: 10px; }
+
+        .stat-big {
+            font-family: var(--font-mono);
+            font-size: 56px;
+            font-weight: 700;
+            line-height: 1.05;
+            margin-bottom: 8px;
+        }
+        .stat-label {
+            font-size: 18px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .pill-row { display: flex; gap: 14px; flex-wrap: wrap; }
+        .pill {
+            font-family: var(--font-mono);
+            font-size: 17px;
+            font-weight: 600;
+            padding: 10px 18px;
+            border-radius: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: #e2e8f0;
+        }
+        .pill strong { color: var(--cyan); }
+
+        .badge {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(34,211,238,0.35); }
+        .badge-amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.35); }
+        .badge-emerald { background: var(--emerald-dim); color: var(--emerald); border: 1px solid rgba(16,185,129,0.35); }
+
+        /* Tables */
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 19px;
+        }
+        table.data-table th {
+            text-align: left;
+            padding: 14px 16px;
+            background: var(--surface-2);
+            color: var(--cyan);
+            font-family: var(--font-mono);
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-bottom: 2px solid rgba(34, 211, 238, 0.35);
+        }
+        table.data-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            color: #e2e8f0;
+        }
+        table.data-table tr.highlight td {
+            background: rgba(34, 211, 238, 0.08);
+            font-weight: 600;
+        }
+        .mono { font-family: var(--font-mono); }
+        .c-cyan { color: var(--cyan); }
+        .c-amber { color: var(--amber); }
+        .c-emerald { color: var(--emerald); }
+        .c-coral { color: var(--coral); }
+
+        /* Inline Editing Controls */
+        .edit-hotzone {
+            position: fixed; top: 0; left: 0;
+            width: 80px; height: 80px;
+            z-index: 10000; cursor: pointer;
+        }
+        .edit-toggle {
+            position: fixed; top: 18px; left: 18px;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 10001;
+            background: rgba(15, 23, 42, 0.92);
+            color: #22d3ee;
+            border: 1px solid rgba(34, 211, 238, 0.5);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .edit-toggle.show, .edit-toggle.active {
+            opacity: 1; pointer-events: auto;
+        }
+        [contenteditable="true"] {
+            outline: 2px dashed rgba(34, 211, 238, 0.7);
+            border-radius: 4px;
+        }
+
+        .progress-bar {
+            position: fixed; top: 0; left: 0; height: 4px;
+            background: linear-gradient(90deg, #22d3ee, #10b981);
+            z-index: 2000; transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="edit-hotzone"></div>
+    <button class="edit-toggle" id="editToggle" title="Toggle inline text editing (E)">Edit Mode (E)</button>
+
+    <div class="deck-viewport">
+        <main class="deck-stage" id="deckStage">
+
+            <!-- ===================================================
+                 SLIDE 1: TITLE SLIDE
+                 =================================================== -->
+            <section class="slide active visible">
+                <div class="glow-orb glow-cyan"></div>
+                <div class="glow-orb glow-amber"></div>
+                <div class="slide-inner" style="justify-content: space-between; padding-top: 24px;">
+                    <div class="reveal" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="badge badge-cyan">VLSI ASIC Project &bull; 45nm Cadence Flow</span>
+                        <span class="mono" style="font-size:18px; color:#94a3b8;">RTL &rarr; Xcelium &rarr; Genus &rarr; Innovus Signoff</span>
+                    </div>
+
+                    <div class="reveal" style="margin: auto 0;">
+                        <div class="kicker" style="font-size:20px; margin-bottom:18px;">Superscalar Processor Datapath Study</div>
+                        <h1 class="hero-title">Area- &amp; Power-Efficient<br><span class="c-cyan">Multi-Port Register File</span><br>Using Cadence 45nm Tools</h1>
+                        <p style="font-size:28px; color:#cbd5e1; margin-top:28px; max-width:1280px; line-height:1.45;">
+                            Evaluating 2R1W vs. 4R2W port scaling and proving the silicon impact of Banked Storage, Integrated Clock Gating, and Hierarchical Read Multiplexing on <span class="mono c-cyan">gsclib045</span>.
+                        </p>
+                    </div>
+
+                    <div class="reveal">
+                        <div class="pill-row" style="margin-bottom:26px;">
+                            <div class="pill"><strong>Organization:</strong> 16 &times; 8 (128-bit)</div>
+                            <div class="pill"><strong>Configurations:</strong> 2R1W &amp; 4R2W Superscalar</div>
+                            <div class="pill"><strong>Technology:</strong> Cadence 45nm (slow.lib + LEF)</div>
+                            <div class="pill"><strong>Signoff:</strong> 0 DRC &bull; 0 Connectivity Errors</div>
+                        </div>
+                        <div class="slide-footer">
+                            <span>Department of VLSI / Electronics Engineering</span>
+                            <span>Cadence Xcelium 22.09 &bull; Genus 21.1 &bull; Innovus 21.1</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 2: MOTIVATION & PROBLEM STATEMENT
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-amber"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">01 &bull; Problem Identification</div>
+                            <h2 class="slide-title">Why Adding Register-File Ports Hurts Silicon</h2>
+                        </div>
+                        <div class="slide-num">02 / 12</div>
+                    </div>
+
+                    <div class="split-60-40 reveal">
+                        <div class="card accent-amber" style="justify-content:space-between;">
+                            <div>
+                                <h3>The Superscalar Port-Scaling Bottleneck</h3>
+                                <ul>
+                                    <li>A <strong>single-issue CPU</strong> needs <strong>2 Read, 1 Write (2R1W)</strong> per cycle; a <strong>2-issue superscalar CPU</strong> doubles this to <strong>4 Read, 2 Write (4R2W)</strong>.</li>
+                                    <li>In a conventional flat register file, every new port duplicates 16-to-1 read mux networks, write decoders, and bitline routing capacitance.</li>
+                                    <li><strong>Measured 45nm Port-Scaling Penalty (2R1W &rarr; 4R2W):</strong>
+                                        <ul>
+                                            <li>Total Area jumps <strong class="c-amber">+54.2%</strong> (<span class="mono">2304 &rarr; 3554 &mu;m&sup2;</span>)</li>
+                                            <li>Standard-Cell Count jumps <strong class="c-amber">+76.0%</strong> (<span class="mono">538 &rarr; 947 cells</span>)</li>
+                                            <li>Interconnect / Net Area explodes <strong class="c-coral">+81.7%</strong> (<span class="mono">770 &rarr; 1399 &mu;m&sup2;</span>)</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div style="background:var(--surface-2); border-radius:12px; padding:18px 22px; border-left:4px solid var(--cyan);">
+                                <strong class="c-cyan">Core Research Question:</strong> Can banked storage, per-bank clock gating, and hierarchical read muxing deliver superscalar 4R2W throughput without paying the full flat-array power, area, and delay tax?
+                            </div>
+                        </div>
+
+                        <div style="display:flex; flex-direction:column; gap:24px;">
+                            <div class="card accent-coral" style="flex:1; justify-content:center;">
+                                <div class="stat-big c-coral">+81.7%</div>
+                                <div class="stat-label">Wiring / Net Area Explosion</div>
+                                <p style="margin-top:10px; font-size:19px;">Doubling ports from 2R1W to 4R2W nearly doubles routing congestion in a flat array.</p>
+                            </div>
+                            <div class="card accent-cyan" style="flex:1; justify-content:center;">
+                                <div class="stat-big c-cyan">63.5%</div>
+                                <div class="stat-label">Baseline Power Burned in Flip-Flops</div>
+                                <p style="margin-top:10px; font-size:19px;">Our 45nm Genus baseline showed 128 flip-flops toggling on every clock edge—even when idle!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Problem Statement &amp; Baseline Bottleneck Analysis</span>
+                        <span>Measured on Cadence Genus 21.1 (gsclib045)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 3: LITERATURE REVIEW & OPTIMIZATION STRATEGY
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-cyan"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">02 &bull; Literature &amp; Research Gap</div>
+                            <h2 class="slide-title">Evidence-Backed Optimization Strategy</h2>
+                        </div>
+                        <div class="slide-num">03 / 12</div>
+                    </div>
+
+                    <div class="grid-3 reveal" style="flex:1;">
+                        <div class="card accent-amber">
+                            <span class="badge badge-amber" style="align-self:flex-start; margin-bottom:16px;">Foundation Paper</span>
+                            <h3>Tseng &amp; Asanovi&cacute; (2003)</h3>
+                            <p style="margin-bottom:16px;"><em>"Banked Multiported Register Files for High-Frequency Superscalar Microprocessors"</em></p>
+                            <ul>
+                                <li>Proved monolithic multi-port arrays suffer quadratic area/delay scaling.</li>
+                                <li>Introduced <strong>banked partitioning</strong> to reduce per-bank port count and wire capacitance.</li>
+                                <li><strong>Gap for our scope:</strong> Evaluated in custom processor SRAM; we evaluate standard-cell 45nm ASIC banking + ICG under identical constraints.</li>
+                            </ul>
+                        </div>
+
+                        <div class="card accent-cyan">
+                            <span class="badge badge-cyan" style="align-self:flex-start; margin-bottom:16px;">Technique 1</span>
+                            <h3>Per-Bank Clock Gating</h3>
+                            <ul>
+                                <li>Baseline 2R1W burned <strong>63.5%</strong> of total power in register clock/internal switching.</li>
+                                <li>Partitioning storage into banks with explicit per-bank write enables allows Genus to insert <strong>16 <span class="mono">TLATNTSCAX2</span> ICG cells</strong>.</li>
+                                <li>Gates <strong>100% of all 128 flip-flops</strong>, achieving <strong>46.9%–48.4%</strong> average clock toggle savings.</li>
+                            </ul>
+                        </div>
+
+                        <div class="card accent-emerald">
+                            <span class="badge badge-emerald" style="align-self:flex-start; margin-bottom:16px;">Technique 2</span>
+                            <h3>Hierarchical Read Muxes</h3>
+                            <ul>
+                                <li>Flat 16-to-1 read muxes synthesize into deep 9–10 gate AOI/OAI chains (<span class="mono">~3.1 ns</span> read delay).</li>
+                                <li>Banked 2-stage trees (<strong>4-to-1 &rarr; 4-to-1</strong> for 2R1W; <strong>8-to-1 &rarr; 2-to-1</strong> for 4R2W) map to shallow 3–4 stage mux cells (<span class="mono">MX4XL</span> / <span class="mono">MXI2XL</span>).</li>
+                                <li>Cuts critical read delay by <strong>40.5%–50.7%</strong>!</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Literature Context &rarr; Targeted 45nm Optimization</span>
+                        <span>Single-variable &amp; fair apples-to-apples methodology</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 4: SPECIFICATION & CADENCE FLOW
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-cyan"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">03 &bull; Methodology &amp; Constraints</div>
+                            <h2 class="slide-title">Target Spec &amp; Fair 45nm Cadence ASIC Flow</h2>
+                        </div>
+                        <div class="slide-num">04 / 12</div>
+                    </div>
+
+                    <div class="grid-2 reveal">
+                        <div class="card accent-cyan">
+                            <h3>Identical Evaluation Conditions (All 4 Designs)</h3>
+                            <table class="data-table" style="margin-top:8px;">
+                                <tr><td><strong>Organization</strong></td><td class="mono">16 words &times; 8 bits (128 bits)</td></tr>
+                                <tr><td><strong>Port Configs</strong></td><td class="mono">2R1W (Scalar) &amp; 4R2W (Superscalar)</td></tr>
+                                <tr><td><strong>Write / Reset</strong></td><td>Rising-edge sync write, sync active-low <span class="mono">rst_n</span></td></tr>
+                                <tr><td><strong>Read Behavior</strong></td><td>Independent combinational multi-port reads</td></tr>
+                                <tr><td><strong>Write Collision</strong></td><td>4R2W: Deterministic Write Port 2 priority</td></tr>
+                                <tr><td><strong>45nm Library</strong></td><td class="mono">gsclib045 slow.lib (1.08V, 125&deg;C) + LEF</td></tr>
+                                <tr><td><strong>Timing SDC</strong></td><td class="mono">100 MHz (10 ns), 0.2 ns unc, 50 fF load</td></tr>
+                            </table>
+                        </div>
+
+                        <div class="card accent-emerald" style="justify-content:space-between;">
+                            <h3>End-to-End Cadence 45nm Tool Flow</h3>
+                            <svg viewBox="0 0 760 520" style="width:100%; height:440px;">
+                                <defs>
+                                    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#22d3ee"/>
+                                    </marker>
+                                </defs>
+                                <!-- Stage 1 -->
+                                <rect x="30" y="16" width="700" height="86" rx="14" fill="#172033" stroke="#22d3ee" stroke-width="2"/>
+                                <text x="60" y="52" fill="#22d3ee" font-family="JetBrains Mono" font-size="18" font-weight="700">1. RTL DESIGN (Verilog-2001)</text>
+                                <text x="60" y="82" fill="#cbd5e1" font-family="Plus Jakarta Sans" font-size="18">4 pin-compatible modules: baseline_2r1w, opt_2r1w, baseline_4r2w, opt_4r2w</text>
+                                <line x1="380" y1="102" x2="380" y2="132" stroke="#22d3ee" stroke-width="3" marker-end="url(#arr)"/>
+                                <!-- Stage 2 -->
+                                <rect x="30" y="138" width="700" height="86" rx="14" fill="#172033" stroke="#38bdf8" stroke-width="2"/>
+                                <text x="60" y="174" fill="#38bdf8" font-family="JetBrains Mono" font-size="18" font-weight="700">2. FUNCTIONAL VERIFICATION (Xcelium 22.09 + SimVision)</text>
+                                <text x="60" y="204" fill="#cbd5e1" font-family="Plus Jakarta Sans" font-size="18">Self-checking golden-model equivalence: 1,682 total checks &bull; 0 Errors</text>
+                                <line x1="380" y1="224" x2="380" y2="254" stroke="#22d3ee" stroke-width="3" marker-end="url(#arr)"/>
+                                <!-- Stage 3 -->
+                                <rect x="30" y="260" width="700" height="86" rx="14" fill="#172033" stroke="#f59e0b" stroke-width="2"/>
+                                <text x="60" y="296" fill="#f59e0b" font-family="JetBrains Mono" font-size="18" font-weight="700">3. 45nm SYNTHESIS (Cadence Genus 21.1 + LEF Physical Area)</text>
+                                <text x="60" y="326" fill="#cbd5e1" font-family="Plus Jakarta Sans" font-size="18">Mapped netlists, Area (&mu;m&sup2;), Power (&mu;W), Timing (ps), Clock-Gating &amp; Schematics</text>
+                                <line x1="380" y1="346" x2="380" y2="376" stroke="#22d3ee" stroke-width="3" marker-end="url(#arr)"/>
+                                <!-- Stage 4 -->
+                                <rect x="30" y="382" width="700" height="96" rx="14" fill="#102a24" stroke="#10b981" stroke-width="2.5"/>
+                                <text x="60" y="418" fill="#10b981" font-family="JetBrains Mono" font-size="18" font-weight="700">4. PHYSICAL LAYOUT &amp; SIGNOFF (Cadence Innovus 21.1)</text>
+                                <text x="60" y="448" fill="#e2e8f0" font-family="Plus Jakarta Sans" font-size="18">Floorplan &rarr; M9/M10 Power Rings &rarr; Placement &rarr; Routing &rarr; 0 DRC / 0 Connectivity</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Fair Comparison Checklist (Roadmap Section 9.4)</span>
+                        <span>100% reproducible TCL &amp; C-Shell scripts</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 5: ARCHITECTURE 2R1W (BASELINE VS OPTIMIZED)
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-cyan"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">04 &bull; 2R1W Architecture Comparison</div>
+                            <h2 class="slide-title">2R1W: Flat Array vs. 4-Bank Clock-Gated Hierarchy</h2>
+                        </div>
+                        <div class="slide-num">05 / 12</div>
+                    </div>
+
+                    <div class="grid-2 reveal">
+                        <div class="card accent-amber">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                                <h3 style="margin:0;">Baseline 2R1W (Conventional)</h3>
+                                <span class="badge badge-amber">538 Cells &bull; 3.05 ns</span>
+                            </div>
+                            <svg viewBox="0 0 760 460" style="width:100%; height:410px;">
+                                <rect x="190" y="20" width="380" height="64" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+                                <text x="380" y="58" text-anchor="middle" fill="#f8fafc" font-family="Plus Jakarta Sans" font-size="20" font-weight="700">Global Write Decoder (4-to-16)</text>
+                                <line x1="380" y1="84" x2="380" y2="122" stroke="#f59e0b" stroke-width="3"/>
+                                <rect x="120" y="124" width="520" height="120" rx="12" fill="#172033" stroke="#f59e0b" stroke-width="2.5"/>
+                                <text x="380" y="172" text-anchor="middle" fill="#ffffff" font-family="Syne" font-size="26" font-weight="700">Flat 16 &times; 8 Register Array</text>
+                                <text x="380" y="210" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="17">All 128 FFs clocked every cycle (No ICG)</text>
+                                <line x1="250" y1="244" x2="250" y2="305" stroke="#94a3b8" stroke-width="3"/>
+                                <line x1="510" y1="244" x2="510" y2="305" stroke="#94a3b8" stroke-width="3"/>
+                                <rect x="90" y="308" width="270" height="82" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+                                <text x="225" y="344" text-anchor="middle" fill="#f8fafc" font-size="19" font-weight="700">Flat 16-to-1 Read Mux 1</text>
+                                <text x="225" y="372" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="15">Deep 10-stage AOI/OAI</text>
+                                <rect x="400" y="308" width="270" height="82" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+                                <text x="535" y="344" text-anchor="middle" fill="#f8fafc" font-size="19" font-weight="700">Flat 16-to-1 Read Mux 2</text>
+                                <text x="535" y="372" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="15">High wire cap (770 &mu;m&sup2;)</text>
+                            </svg>
+                            <p style="font-size:18px; color:#94a3b8;">Every clock edge toggles all 128 flip-flops; deep read muxes limit speed to 3050 ps.</p>
+                        </div>
+
+                        <div class="card accent-cyan">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                                <h3 style="margin:0;">Optimized 2R1W (Proposed)</h3>
+                                <span class="badge badge-cyan">306 Cells &bull; 1.50 ns</span>
+                            </div>
+                            <svg viewBox="0 0 760 460" style="width:100%; height:410px;">
+                                <rect x="130" y="16" width="500" height="58" rx="10" fill="#102a24" stroke="#10b981" stroke-width="2"/>
+                                <text x="380" y="51" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="17" font-weight="700">Per-Bank Write Enable + 16 ICG Cells (TLATNTSCAX2)</text>
+                                <!-- 4 Banks -->
+                                <rect x="30"  y="108" width="160" height="106" rx="10" fill="#172033" stroke="#22d3ee" stroke-width="2"/>
+                                <text x="110" y="152" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">Bank 0</text>
+                                <text x="110" y="182" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15">4 &times; 8 + ICG</text>
+
+                                <rect x="210" y="108" width="160" height="106" rx="10" fill="#172033" stroke="#22d3ee" stroke-width="2"/>
+                                <text x="290" y="152" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">Bank 1</text>
+                                <text x="290" y="182" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15">4 &times; 8 + ICG</text>
+
+                                <rect x="390" y="108" width="160" height="106" rx="10" fill="#172033" stroke="#22d3ee" stroke-width="2"/>
+                                <text x="470" y="152" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">Bank 2</text>
+                                <text x="470" y="182" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15">4 &times; 8 + ICG</text>
+
+                                <rect x="570" y="108" width="160" height="106" rx="10" fill="#172033" stroke="#22d3ee" stroke-width="2"/>
+                                <text x="650" y="152" text-anchor="middle" fill="#fff" font-size="19" font-weight="700">Bank 3</text>
+                                <text x="650" y="182" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15">4 &times; 8 + ICG</text>
+
+                                <!-- Stage 1 mux -->
+                                <rect x="60" y="250" width="640" height="58" rx="10" fill="#1e293b" stroke="#22d3ee" stroke-width="2"/>
+                                <text x="380" y="285" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="700">Stage 1: Local 4-to-1 Bank Muxes (MX4XL) &mdash; addr[1:0]</text>
+                                <!-- Stage 2 mux -->
+                                <rect x="130" y="344" width="500" height="62" rx="10" fill="#0e3a4a" stroke="#22d3ee" stroke-width="2.5"/>
+                                <text x="380" y="381" text-anchor="middle" fill="#22d3ee" font-size="19" font-weight="700">Stage 2: Top 4-to-1 Bank Select &mdash; addr[3:2] &rarr; rd1 / rd2</text>
+                            </svg>
+                            <p style="font-size:18px; color:#cbd5e1;"><strong>Result:</strong> <span class="c-cyan">&minus;20.8% area</span>, <span class="c-emerald">&minus;37.2% power</span>, <span class="c-cyan">&minus;50.7% delay (2.03&times; faster)</span>, <span class="c-emerald">&minus;69.0% PDP</span>!</p>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>100% Pin-Compatible Drop-In Replacement</span>
+                        <span>opt_2r1w vs. baseline_2r1w</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 6: ARCHITECTURE 4R2W SUPERSCALAR
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-emerald"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">05 &bull; Superscalar 4R2W Architecture</div>
+                            <h2 class="slide-title">2-Bank Even/Odd Interleaved 4R2W Superscalar RF</h2>
+                        </div>
+                        <div class="slide-num">06 / 12</div>
+                    </div>
+
+                    <div class="split-60-40 reveal">
+                        <div class="card accent-cyan">
+                            <h3>Proposed Banked Superscalar Block Diagram (<span class="mono c-cyan">opt_4r2w</span>)</h3>
+                            <svg viewBox="0 0 920 540" style="width:100%; height:480px;">
+                                <!-- Write Control -->
+                                <rect x="40" y="16" width="840" height="72" rx="12" fill="#102a24" stroke="#10b981" stroke-width="2"/>
+                                <text x="460" y="48" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="18" font-weight="700">Dual Write Router (W1, W2) + Collision Priority (W2 &gt; W1) + 16 ICG Cells</text>
+                                <text x="460" y="74" text-anchor="middle" fill="#cbd5e1" font-size="16">addr[0] == 0 routes to Even Bank &bull; addr[0] == 1 routes to Odd Bank &bull; Per-bank Clock Gating</text>
+
+                                <!-- Even & Odd Banks -->
+                                <rect x="40" y="128" width="390" height="150" rx="14" fill="#172033" stroke="#22d3ee" stroke-width="2.5"/>
+                                <text x="235" y="176" text-anchor="middle" fill="#ffffff" font-family="Syne" font-size="26" font-weight="700">EVEN BANK (8 &times; 8)</text>
+                                <text x="235" y="210" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="17">Regs: R0, R2, R4, ..., R14</text>
+                                <text x="235" y="244" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="16">64 FFs Gated by 8 ICG Cells</text>
+
+                                <rect x="490" y="128" width="390" height="150" rx="14" fill="#172033" stroke="#38bdf8" stroke-width="2.5"/>
+                                <text x="685" y="176" text-anchor="middle" fill="#ffffff" font-family="Syne" font-size="26" font-weight="700">ODD BANK (8 &times; 8)</text>
+                                <text x="685" y="210" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono" font-size="17">Regs: R1, R3, R5, ..., R15</text>
+                                <text x="685" y="244" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="16">64 FFs Gated by 8 ICG Cells</text>
+
+                                <!-- Stage 1 8-to-1 muxes -->
+                                <rect x="40" y="318" width="840" height="72" rx="12" fill="#1e293b" stroke="#22d3ee" stroke-width="2"/>
+                                <text x="460" y="352" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">Stage 1: Parallel 8-to-1 Bank Read Muxes (4 Ports &times; Even/Odd)</text>
+                                <text x="460" y="378" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="15">Indexed by read_address_k[3:1] &mdash; halves mux fan-in &amp; wiring load</text>
+
+                                <!-- Stage 2 2-to-1 muxes -->
+                                <rect x="110" y="428" width="700" height="74" rx="12" fill="#0e3a4a" stroke="#22d3ee" stroke-width="2.5"/>
+                                <text x="460" y="462" text-anchor="middle" fill="#22d3ee" font-size="21" font-weight="700">Stage 2: Fast 2-to-1 Bank Select (read_address_k[0])</text>
+                                <text x="460" y="488" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono" font-size="16">Outputs: read_data_1[7:0], read_data_2[7:0], read_data_3[7:0], read_data_4[7:0]</text>
+                            </svg>
+                        </div>
+
+                        <div style="display:flex; flex-direction:column; gap:24px;">
+                            <div class="card accent-emerald" style="flex:1;">
+                                <h3>Why Interleaved Banking?</h3>
+                                <ul>
+                                    <li><strong>Zero Structural Stalls:</strong> Unlike restricted banked RFs, both banks support simultaneous writes so 100% of 4R2W patterns execute in 1 cycle.</li>
+                                    <li><strong>26.4% Less Wiring:</strong> Splitting 16-to-1 into 8-to-1 + 2-to-1 cuts net area from <span class="mono">1398.6 &rarr; 1028.9 &mu;m&sup2;</span>.</li>
+                                    <li><strong>40.5% Faster Read:</strong> Critical path drops from <span class="mono">3101 ps &rarr; 1846 ps</span>.</li>
+                                </ul>
+                            </div>
+                            <div class="card accent-amber" style="flex:0.7; justify-content:center;">
+                                <div class="stat-big c-emerald">&minus;43.7%</div>
+                                <div class="stat-label">Power-Delay Product (PDP) Reduction</div>
+                                <p style="margin-top:8px; font-size:18px;"><span class="mono">838.5 fJ &rarr; 471.7 fJ</span> (1.78&times; more efficient than flat 4R2W)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Inspired by Tseng &amp; Asanovi&cacute; (2003) &bull; Adapted for 45nm Standard-Cell ASIC</span>
+                        <span>opt_4r2w vs. baseline_4r2w</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 7: FUNCTIONAL VERIFICATION (XCELIUM)
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-emerald"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">06 &bull; Functional Verification</div>
+                            <h2 class="slide-title">Cadence Xcelium 22.09 Equivalence Verification</h2>
+                        </div>
+                        <div class="slide-num">07 / 12</div>
+                    </div>
+
+                    <div class="grid-3 reveal" style="margin-bottom:28px;">
+                        <div class="card accent-emerald">
+                            <div class="stat-big c-emerald">526 / 526</div>
+                            <div class="stat-label">Baseline 2R1W Checks Passed</div>
+                            <p style="margin-top:8px; font-size:18px;">Directed + 200 random cycles &bull; <span class="mono c-emerald">0 Errors</span></p>
+                        </div>
+                        <div class="card accent-cyan">
+                            <div class="stat-big c-cyan">532 / 532</div>
+                            <div class="stat-label">2R1W Baseline vs. Opt Equivalence</div>
+                            <p style="margin-top:8px; font-size:18px;">Bit-for-bit live cross-check &bull; <span class="mono c-cyan">100% Match</span></p>
+                        </div>
+                        <div class="card accent-emerald">
+                            <div class="stat-big c-emerald">624 / 624</div>
+                            <div class="stat-label">4R2W Superscalar Equivalence</div>
+                            <p style="margin-top:8px; font-size:18px;">Dual writes + collisions + 300 random &bull; <span class="mono c-emerald">0 Errors</span></p>
+                        </div>
+                    </div>
+
+                    <div class="grid-2 reveal" style="flex:1;">
+                        <div class="card">
+                            <h3>Verified Corner Cases (Roadmap Section 8.1)</h3>
+                            <ul>
+                                <li><strong>Reset Initialization:</strong> All 16 words cleared cleanly to <span class="mono">0x00</span> with zero X/Z states.</li>
+                                <li><strong>Independent Multi-Port Reads:</strong> Different &amp; identical addresses across all 2 / 4 read ports simultaneously.</li>
+                                <li><strong>Write-Disable Protection:</strong> Confirmed zero unintended state mutation when <span class="mono">write_enable = 0</span>.</li>
+                                <li><strong>Same-Bank &amp; Same-Address Collisions:</strong> Verified even/even, odd/odd dual writes and Port-2 collision priority on boundary addresses <span class="mono">0</span> and <span class="mono">15</span>.</li>
+                            </ul>
+                        </div>
+                        <div class="card" style="background:#0b1120; border:1px solid rgba(34,211,238,0.3); font-family:var(--font-mono); justify-content:center;">
+                            <div style="color:#64748b; font-size:15px; margin-bottom:12px;">// Cadence Xcelium 22.09-s003 Official Verification Log</div>
+                            <pre style="font-family:var(--font-mono); font-size:18px; line-height:1.65; color:#e2e8f0; white-space:pre-wrap;">======================================================
+ 2R1W Baseline vs Optimized | Checks: 532 | Errors: 0
+ <span style="color:#10b981; font-weight:700;">STATUS: ALL TESTS PASSED (100% EQUIVALENT)</span>
+======================================================
+
+======================================================
+ 4R2W Superscalar Base vs Opt | Checks: 624 | Errors: 0
+ <span style="color:#10b981; font-weight:700;">STATUS: ALL TESTS PASSED (100% EQUIVALENT)</span>
+======================================================</pre>
+                            <div style="margin-top:16px; font-size:15px; color:#22d3ee;">Waveforms captured in SimVision: baseline_2r1w.vcd &bull; opt_2r1w.vcd &bull; superscalar_4r2w.vcd</div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Golden Reference Model + Live Cross-DUT Equivalence</span>
+                        <span>1,682 Total Verification Checks &bull; 0 Failures</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 8: CHART 1 — AREA & CELL COUNT (45nm GENUS)
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-cyan"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">07 &bull; 45nm Synthesis Results &mdash; Area</div>
+                            <h2 class="slide-title">Total Silicon Area (&mu;m&sup2;) &amp; Standard-Cell Count</h2>
+                        </div>
+                        <div class="slide-num">08 / 12</div>
+                    </div>
+
+                    <div class="grid-2 reveal">
+                        <!-- Chart A: Total Area (Cell + Net) -->
+                        <div class="card accent-cyan">
+                            <h3>Total Area Breakdown: Cell + Net (&mu;m&sup2;)</h3>
+                            <svg viewBox="0 0 760 470" style="width:100%; height:440px;">
+                                <!-- Grid lines (max 4000) -->
+                                <line x1="80" y1="380" x2="720" y2="380" stroke="#475569" stroke-width="2"/>
+                                <line x1="80" y1="300" x2="720" y2="300" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="220" x2="720" y2="220" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="140" x2="720" y2="140" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="60"  x2="720" y2="60"  stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <!-- Y Labels -->
+                                <text x="68" y="385" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">0</text>
+                                <text x="68" y="305" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">1000</text>
+                                <text x="68" y="225" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">2000</text>
+                                <text x="68" y="145" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">3000</text>
+                                <text x="68" y="65"  text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">4000</text>
+                                <!-- Scale: 320px = 4000 um2 => 0.08 px/um2 -->
+                                <!-- 1. baseline_2r1w: Cell 1534.55 (122.8px), Net 769.70 (61.6px), Tot 2304.25 (184.3px) -->
+                                <rect x="125" y="257.2" width="100" height="122.8" fill="#f59e0b" rx="4"/>
+                                <rect x="125" y="195.6" width="100" height="61.6" fill="#fcd34d" rx="4"/>
+                                <text x="175" y="184" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="16" font-weight="700">2304</text>
+                                <text x="175" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 2R1W</text>
+
+                                <!-- 2. opt_2r1w: Cell 1412.12 (113.0px), Net 411.82 (32.9px), Tot 1823.94 (145.9px) -->
+                                <rect x="275" y="267.0" width="100" height="113.0" fill="#06b6d4" rx="4"/>
+                                <rect x="275" y="234.1" width="100" height="32.9" fill="#67e8f9" rx="4"/>
+                                <text x="325" y="222" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="16" font-weight="700">1824</text>
+                                <text x="325" y="200" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="14" font-weight="700">-20.8%</text>
+                                <text x="325" y="410" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 2R1W</text>
+
+                                <!-- 3. baseline_4r2w: Cell 2154.94 (172.4px), Net 1398.62 (111.9px), Tot 3553.57 (284.3px) -->
+                                <rect x="435" y="207.6" width="100" height="172.4" fill="#f59e0b" rx="4"/>
+                                <rect x="435" y="95.7"  width="100" height="111.9" fill="#fcd34d" rx="4"/>
+                                <text x="485" y="84" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="16" font-weight="700">3554</text>
+                                <text x="485" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 4R2W</text>
+
+                                <!-- 4. opt_4r2w: Cell 2427.17 (194.2px), Net 1028.94 (82.3px), Tot 3456.11 (276.5px) -->
+                                <rect x="585" y="185.8" width="100" height="194.2" fill="#06b6d4" rx="4"/>
+                                <rect x="585" y="103.5" width="100" height="82.3" fill="#67e8f9" rx="4"/>
+                                <text x="635" y="92" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="16" font-weight="700">3456</text>
+                                <text x="635" y="70" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="14" font-weight="700">-2.7% tot / -26.4% net</text>
+                                <text x="635" y="410" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 4R2W</text>
+
+                                <!-- Legend -->
+                                <rect x="130" y="438" width="16" height="16" fill="#06b6d4" rx="3"/>
+                                <text x="154" y="451" fill="#cbd5e1" font-size="14">Cell Area (Opt)</text>
+                                <rect x="300" y="438" width="16" height="16" fill="#67e8f9" rx="3"/>
+                                <text x="324" y="451" fill="#cbd5e1" font-size="14">Net/Wire Area (Opt)</text>
+                                <rect x="500" y="438" width="16" height="16" fill="#f59e0b" rx="3"/>
+                                <text x="524" y="451" fill="#cbd5e1" font-size="14">Baseline (Cell + Net)</text>
+                            </svg>
+                        </div>
+
+                        <!-- Chart B: Standard-Cell Count -->
+                        <div class="card accent-emerald">
+                            <h3>Mapped Standard-Cell Count (Lower Is Simpler)</h3>
+                            <svg viewBox="0 0 760 470" style="width:100%; height:440px;">
+                                <!-- Grid lines (max 1000) -->
+                                <line x1="80" y1="380" x2="720" y2="380" stroke="#475569" stroke-width="2"/>
+                                <line x1="80" y1="300" x2="720" y2="300" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="220" x2="720" y2="220" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="140" x2="720" y2="140" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="60"  x2="720" y2="60"  stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <text x="68" y="385" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">0</text>
+                                <text x="68" y="305" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">250</text>
+                                <text x="68" y="225" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">500</text>
+                                <text x="68" y="145" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">750</text>
+                                <text x="68" y="65"  text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">1000</text>
+                                <!-- Scale: 320px = 1000 cells => 0.32 px/cell -->
+                                <rect x="125" y="207.8" width="100" height="172.2" fill="#f59e0b" rx="6"/>
+                                <text x="175" y="196" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="18" font-weight="700">538</text>
+                                <text x="175" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 2R1W</text>
+
+                                <rect x="275" y="282.1" width="100" height="97.9" fill="#10b981" rx="6"/>
+                                <text x="325" y="270" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="18" font-weight="700">306</text>
+                                <text x="325" y="246" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15" font-weight="700">-43.1%</text>
+                                <text x="325" y="410" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 2R1W</text>
+
+                                <rect x="435" y="77.0" width="100" height="303.0" fill="#f59e0b" rx="6"/>
+                                <text x="485" y="65" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="18" font-weight="700">947</text>
+                                <text x="485" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 4R2W</text>
+
+                                <rect x="585" y="155.4" width="100" height="224.6" fill="#10b981" rx="6"/>
+                                <text x="635" y="143" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="18" font-weight="700">702</text>
+                                <text x="635" y="119" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15" font-weight="700">-25.9%</text>
+                                <text x="635" y="410" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 4R2W</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Physical LEF Area Mode (gsclib045_tech.lef + gsclib045_macro.lef)</span>
+                        <span>Hierarchical banking cuts wiring congestion up to 46.5%</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 9: CHART 2 — POWER & CLOCK GATING (45nm GENUS)
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-emerald"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">08 &bull; 45nm Synthesis Results &mdash; Power</div>
+                            <h2 class="slide-title">Total Power (&mu;W) &amp; Clock-Gating Savings</h2>
+                        </div>
+                        <div class="slide-num">09 / 12</div>
+                    </div>
+
+                    <div class="split-60-40 reveal">
+                        <div class="card accent-emerald">
+                            <h3>Power Breakdown: Register + Logic + Clock (&mu;W @ 100 MHz)</h3>
+                            <svg viewBox="0 0 860 470" style="width:100%; height:445px;">
+                                <!-- Grid lines (max 300 uW) -->
+                                <line x1="80" y1="380" x2="820" y2="380" stroke="#475569" stroke-width="2"/>
+                                <line x1="80" y1="280" x2="820" y2="280" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="180" x2="820" y2="180" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="80"  x2="820" y2="80"  stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <text x="68" y="385" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">0</text>
+                                <text x="68" y="285" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">100</text>
+                                <text x="68" y="185" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">200</text>
+                                <text x="68" y="85"  text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">300</text>
+                                <!-- Scale: 1 px = 1 uW! -->
+                                <!-- Base 2R1W: Reg 164.8, Logic 85.9, Clk 9.0, Tot 259.6 -->
+                                <rect x="140" y="215.2" width="110" height="164.8" fill="#f59e0b" rx="3"/>
+                                <rect x="140" y="129.3" width="110" height="85.9"  fill="#38bdf8" rx="3"/>
+                                <rect x="140" y="120.3" width="110" height="9.0"   fill="#a78bfa" rx="3"/>
+                                <text x="195" y="108" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="17" font-weight="700">259.6 &mu;W</text>
+                                <text x="195" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="15">Base 2R1W</text>
+
+                                <!-- Opt 2R1W: Reg 88.0, Logic 51.4, Clk 23.8, Tot 163.1 -->
+                                <rect x="320" y="292.0" width="110" height="88.0"  fill="#10b981" rx="3"/>
+                                <rect x="320" y="240.6" width="110" height="51.4"  fill="#22d3ee" rx="3"/>
+                                <rect x="320" y="216.9" width="110" height="23.8"  fill="#a78bfa" rx="3"/>
+                                <text x="375" y="204" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="17" font-weight="700">163.1 &mu;W</text>
+                                <text x="375" y="180" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15" font-weight="700">-37.2% Total</text>
+                                <text x="375" y="410" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="15" font-weight="700">Opt 2R1W</text>
+
+                                <!-- Base 4R2W: Reg 150.0, Logic 111.5, Clk 9.0, Tot 270.4 -->
+                                <rect x="500" y="230.0" width="110" height="150.0" fill="#f59e0b" rx="3"/>
+                                <rect x="500" y="118.5" width="110" height="111.5" fill="#38bdf8" rx="3"/>
+                                <rect x="500" y="109.6" width="110" height="9.0"   fill="#a78bfa" rx="3"/>
+                                <text x="555" y="98" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="17" font-weight="700">270.4 &mu;W</text>
+                                <text x="555" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="15">Base 4R2W</text>
+
+                                <!-- Opt 4R2W: Reg 100.3, Logic 131.0, Clk 24.3, Tot 255.5 -->
+                                <rect x="680" y="279.7" width="110" height="100.3" fill="#10b981" rx="3"/>
+                                <rect x="680" y="148.7" width="110" height="131.0" fill="#22d3ee" rx="3"/>
+                                <rect x="680" y="124.5" width="110" height="24.3"  fill="#a78bfa" rx="3"/>
+                                <text x="735" y="112" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="17" font-weight="700">255.5 &mu;W</text>
+                                <text x="735" y="88"  text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15" font-weight="700">-5.5% (-33% Reg)</text>
+                                <text x="735" y="410" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="15" font-weight="700">Opt 4R2W</text>
+
+                                <!-- Legend -->
+                                <rect x="130" y="438" width="16" height="16" fill="#10b981" rx="3"/>
+                                <text x="154" y="451" fill="#cbd5e1" font-size="14">Register (Opt)</text>
+                                <rect x="295" y="438" width="16" height="16" fill="#f59e0b" rx="3"/>
+                                <text x="319" y="451" fill="#cbd5e1" font-size="14">Register (Base)</text>
+                                <rect x="465" y="438" width="16" height="16" fill="#22d3ee" rx="3"/>
+                                <text x="489" y="451" fill="#cbd5e1" font-size="14">Comb. Logic</text>
+                                <rect x="620" y="438" width="16" height="16" fill="#a78bfa" rx="3"/>
+                                <text x="644" y="451" fill="#cbd5e1" font-size="14">Clock / ICG</text>
+                            </svg>
+                        </div>
+
+                        <div style="display:flex; flex-direction:column; gap:24px;">
+                            <div class="card accent-cyan" style="flex:1;">
+                                <h3>Clock-Gating Proof</h3>
+                                <ul>
+                                    <li><strong>100% Flip-Flop Coverage:</strong> All 128 storage flip-flops gated by 16 <span class="mono">TLATNTSCAX2</span> ICG cells.</li>
+                                    <li><strong>2R1W Register Power:</strong> Cut by <strong class="c-emerald">&minus;46.6%</strong> (<span class="mono">164.8 &rarr; 88.0 &mu;W</span>).</li>
+                                    <li><strong>4R2W Register Power:</strong> Cut by <strong class="c-emerald">&minus;33.1%</strong> (<span class="mono">150.0 &rarr; 100.3 &mu;W</span>).</li>
+                                </ul>
+                            </div>
+                            <div class="card accent-emerald" style="flex:0.8; justify-content:center;">
+                                <div class="stat-big c-cyan">255.5 &mu;W</div>
+                                <div class="stat-label">Optimized 4R2W &lt; Conventional 2R1W!</div>
+                                <p style="margin-top:8px; font-size:18px;">Doubles superscalar bandwidth while using <strong>less total power</strong> than the flat 2R1W baseline (<span class="mono">259.6 &mu;W</span>).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Joules Power Engine inside Cadence Genus 21.1 (slow.lib, 1.08V, 125&deg;C, 100 MHz)</span>
+                        <span>Leakage &lt; 0.04% of total power</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 10: CHART 3 — READ DELAY & PDP
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-cyan"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">09 &bull; 45nm Synthesis Results &mdash; Speed &amp; Efficiency</div>
+                            <h2 class="slide-title">Critical Read Delay (ps) &amp; Power-Delay Product (fJ)</h2>
+                        </div>
+                        <div class="slide-num">10 / 12</div>
+                    </div>
+
+                    <div class="grid-2 reveal">
+                        <!-- Read Delay -->
+                        <div class="card accent-cyan">
+                            <h3>Critical Read-Path Delay (ps &mdash; Lower Is Faster)</h3>
+                            <svg viewBox="0 0 760 470" style="width:100%; height:440px;">
+                                <line x1="80" y1="380" x2="720" y2="380" stroke="#475569" stroke-width="2"/>
+                                <line x1="80" y1="300" x2="720" y2="300" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="220" x2="720" y2="220" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="140" x2="720" y2="140" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="60"  x2="720" y2="60"  stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <text x="68" y="385" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">0</text>
+                                <text x="68" y="305" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">1000</text>
+                                <text x="68" y="225" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">2000</text>
+                                <text x="68" y="145" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">3000</text>
+                                <text x="68" y="65"  text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">4000</text>
+                                <!-- 0.08 px/ps -->
+                                <rect x="125" y="136.0" width="100" height="244.0" fill="#f59e0b" rx="6"/>
+                                <text x="175" y="124" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="17" font-weight="700">3050 ps</text>
+                                <text x="175" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 2R1W</text>
+
+                                <rect x="275" y="259.7" width="100" height="120.3" fill="#22d3ee" rx="6"/>
+                                <text x="325" y="247" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="17" font-weight="700">1504 ps</text>
+                                <text x="325" y="223" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="15" font-weight="700">-50.7% (2.03x)</text>
+                                <text x="325" y="410" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 2R1W</text>
+
+                                <rect x="435" y="131.9" width="100" height="248.1" fill="#f59e0b" rx="6"/>
+                                <text x="485" y="119" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="17" font-weight="700">3101 ps</text>
+                                <text x="485" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 4R2W</text>
+
+                                <rect x="585" y="232.3" width="100" height="147.7" fill="#22d3ee" rx="6"/>
+                                <text x="635" y="220" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="17" font-weight="700">1846 ps</text>
+                                <text x="635" y="196" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="15" font-weight="700">-40.5% (1.68x)</text>
+                                <text x="635" y="410" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 4R2W</text>
+                            </svg>
+                        </div>
+
+                        <!-- PDP -->
+                        <div class="card accent-emerald">
+                            <h3>Power-Delay Product (fJ &mdash; Overall Energy Efficiency)</h3>
+                            <svg viewBox="0 0 760 470" style="width:100%; height:440px;">
+                                <line x1="80" y1="380" x2="720" y2="380" stroke="#475569" stroke-width="2"/>
+                                <line x1="80" y1="300" x2="720" y2="300" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="220" x2="720" y2="220" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="140" x2="720" y2="140" stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <line x1="80" y1="60"  x2="720" y2="60"  stroke="#1e293b" stroke-dasharray="4 4"/>
+                                <text x="68" y="385" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">0</text>
+                                <text x="68" y="305" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">250</text>
+                                <text x="68" y="225" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">500</text>
+                                <text x="68" y="145" text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">750</text>
+                                <text x="68" y="65"  text-anchor="end" fill="#94a3b8" font-family="JetBrains Mono" font-size="14">1000</text>
+                                <!-- 0.32 px/fJ -->
+                                <rect x="125" y="126.6" width="100" height="253.4" fill="#f59e0b" rx="6"/>
+                                <text x="175" y="114" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="17" font-weight="700">791.9 fJ</text>
+                                <text x="175" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 2R1W</text>
+
+                                <rect x="275" y="301.5" width="100" height="78.5" fill="#10b981" rx="6"/>
+                                <text x="325" y="289" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="17" font-weight="700">245.3 fJ</text>
+                                <text x="325" y="265" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15" font-weight="700">-69.0% (3.23x)</text>
+                                <text x="325" y="410" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 2R1W</text>
+
+                                <rect x="435" y="111.7" width="100" height="268.3" fill="#f59e0b" rx="6"/>
+                                <text x="485" y="99"  text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="17" font-weight="700">838.5 fJ</text>
+                                <text x="485" y="410" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14">Base 4R2W</text>
+
+                                <rect x="585" y="229.1" width="100" height="150.9" fill="#10b981" rx="6"/>
+                                <text x="635" y="217" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="17" font-weight="700">471.7 fJ</text>
+                                <text x="635" y="193" text-anchor="middle" fill="#22d3ee" font-family="JetBrains Mono" font-size="15" font-weight="700">-43.7% (1.78x)</text>
+                                <text x="635" y="410" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono" font-size="14" font-weight="700">Opt 4R2W</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>PDP = Total Power (&mu;W) &times; Critical Read Delay (ns)</span>
+                        <span>All 4 designs meet 100 MHz with &gt; +4.6 ns positive slack</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 11: PHYSICAL LAYOUT & SIGNOFF (INNOVUS)
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-emerald"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">10 &bull; Physical Implementation (PnR)</div>
+                            <h2 class="slide-title">Cadence Innovus 21.1 &mdash; 45nm Chip Layout Signoff</h2>
+                        </div>
+                        <div class="slide-num">11 / 12</div>
+                    </div>
+
+                    <div class="grid-4 reveal" style="margin-bottom:28px;">
+                        <div class="card accent-emerald">
+                            <div class="stat-big c-emerald">0</div>
+                            <div class="stat-label">DRC Violations</div>
+                            <p style="font-size:16px; margin-top:6px;"><span class="mono">verify_drc</span> CLEAN</p>
+                        </div>
+                        <div class="card accent-emerald">
+                            <div class="stat-big c-emerald">0</div>
+                            <div class="stat-label">Connectivity Errors</div>
+                            <p style="font-size:16px; margin-top:6px;">749/749 nets verified</p>
+                        </div>
+                        <div class="card accent-cyan">
+                            <div class="stat-big c-cyan">+6.80 ns</div>
+                            <div class="stat-label">Post-Place Setup Slack</div>
+                            <p style="font-size:16px; margin-top:6px;">0 violating paths, 0 DRVs</p>
+                        </div>
+                        <div class="card accent-cyan">
+                            <div class="stat-big c-cyan">0.00%</div>
+                            <div class="stat-label">H/V Routing Overflow</div>
+                            <p style="font-size:16px; margin-top:6px;">73.7% core density</p>
+                        </div>
+                    </div>
+
+                    <div class="grid-2 reveal" style="flex:1;">
+                        <div class="card">
+                            <h3>Routed Silicon Summary (<span class="mono c-cyan">opt_4r2w</span>)</h3>
+                            <table class="data-table" style="margin-top:8px;">
+                                <tr><td><strong>Core Footprint</strong></td><td class="mono">59.80 &mu;m &times; 58.14 &mu;m (3476.8 &mu;m&sup2;)</td></tr>
+                                <tr><td><strong>Die Area (w/ Rings)</strong></td><td class="mono">79.80 &mu;m &times; 78.28 &mu;m (6246.7 &mu;m&sup2;)</td></tr>
+                                <tr><td><strong>Power Distribution</strong></td><td class="mono">M9 (H) / M10 (V) VDD &amp; VSS Rings + M1 Rails</td></tr>
+                                <tr><td><strong>Total Silicon Cells</strong></td><td class="mono">1,208 (703 functional + 505 FILL cells)</td></tr>
+                                <tr><td><strong>Storage + ICG Cells</strong></td><td class="mono">128 &times; DFFHQX1 + 16 &times; TLATNTSCAX2</td></tr>
+                                <tr><td><strong>Hierarchical Muxes</strong></td><td class="mono">128 &times; MX4XL + 128 &times; MXI2XL</td></tr>
+                            </table>
+                        </div>
+
+                        <div class="card accent-cyan" style="justify-content:center; align-items:center; text-align:center; background:#0b1222; border:2px dashed rgba(34,211,238,0.45);">
+                            <span class="badge badge-cyan" style="margin-bottom:18px;">Live Innovus GUI Showpiece</span>
+                            <h3 style="font-size:30px; margin-bottom:14px;">45nm Placed &amp; Routed Silicon Layout</h3>
+                            <p style="max-width:580px; color:#94a3b8; font-size:20px; margin-bottom:20px;">
+                                Open <span class="mono c-cyan">opt_4r2w_routed.enc.dat</span> in Cadence Innovus 21.1 or paste your Innovus GUI screenshot here during presentation to showcase the M1&ndash;M10 routing &amp; VDD/VSS power rings.
+                            </p>
+                            <div class="pill-row" style="justify-content:center;">
+                                <div class="pill"><strong>Process:</strong> 45nm gsclib045</div>
+                                <div class="pill"><strong>Status:</strong> Routed &amp; Signed Off</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Cadence Innovus 21.15-s110_1 &bull; Post-Route Physical Signoff</span>
+                        <span>Saved: results/optimized/innovus_opt_4r2w/opt_4r2w_routed.enc</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===================================================
+                 SLIDE 12: CONCLUSION & VERDICT
+                 =================================================== -->
+            <section class="slide">
+                <div class="glow-orb glow-cyan"></div>
+                <div class="glow-orb glow-emerald"></div>
+                <div class="slide-inner">
+                    <div class="slide-header reveal">
+                        <div>
+                            <div class="kicker">11 &bull; Conclusion &amp; Future Scope</div>
+                            <h2 class="slide-title">Final Verdict: Which Architecture Is Better &amp; Why?</h2>
+                        </div>
+                        <div class="slide-num">12 / 12</div>
+                    </div>
+
+                    <div class="grid-2 reveal" style="margin-bottom:28px;">
+                        <div class="card accent-emerald">
+                            <span class="badge badge-emerald" style="align-self:flex-start; margin-bottom:12px;">Winner for Low-Power / Single-Issue</span>
+                            <h3>Optimized 2R1W (<span class="mono c-emerald">opt_2r1w</span>)</h3>
+                            <ul>
+                                <li>Lowest silicon footprint: <strong class="mono">1823.9 &mu;m&sup2;</strong> (<strong>&minus;20.8%</strong>)</li>
+                                <li>Lowest dynamic power: <strong class="mono">163.1 &mu;W</strong> (<strong>&minus;37.2%</strong>)</li>
+                                <li>Fastest read access: <strong class="mono">1.50 ns</strong> (<strong>2.03&times; speedup</strong>)</li>
+                                <li>Best overall energy-delay efficiency: <strong>&minus;69.0% PDP</strong>!</li>
+                            </ul>
+                        </div>
+
+                        <div class="card accent-cyan">
+                            <span class="badge badge-cyan" style="align-self:flex-start; margin-bottom:12px;">Winner for 2-Issue Superscalar CPUs</span>
+                            <h3>Optimized 4R2W (<span class="mono c-cyan">opt_4r2w</span>)</h3>
+                            <ul>
+                                <li>Delivers <strong>2&times; operand bandwidth</strong> (4 simultaneous reads, 2 writes).</li>
+                                <li>Runs <strong>39.5% faster</strong> (<span class="mono">1.85 ns</span>) and uses <strong>less power</strong> (<span class="mono">255.5 &mu;W</span>) than even the <em>conventional 2R1W</em>!</li>
+                                <li>Cuts 4R2W read delay by <strong>40.5%</strong>, wiring area by <strong>26.4%</strong>, and PDP by <strong>43.7%</strong>.</li>
+                                <li>Proven in 45nm Innovus silicon with <strong>0 DRC &amp; 0 Connectivity errors</strong>.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card reveal" style="flex-direction:row; justify-content:space-between; align-items:center; padding:22px 32px; background:var(--surface-2);">
+                        <div>
+                            <strong class="c-amber" style="font-size:20px;">Honest Trade-Off:</strong>
+                            <span style="font-size:19px; color:#cbd5e1;"> In <span class="mono">opt_4r2w</span>, adding 16 ICG cells increases raw cell area (+12.6%), but hierarchical banking shrinks wiring area (&minus;26.4%) for a net area win.</span>
+                        </div>
+                        <div style="text-align:right; flex-shrink:0; margin-left:32px;">
+                            <div class="kicker" style="margin-bottom:4px;">Future Scope</div>
+                            <div style="font-size:18px; color:#e2e8f0;">Vivado 2018 / PYNQ FPGA Demo &bull; 32&times;32 Scaling</div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Thank You &mdash; Questions &amp; Live Cadence Demo Ready</span>
+                        <span>Multi-Port Register File &bull; 45nm Cadence ASIC Flow</span>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Navigation Controls (outside the 1920x1080 slide stage) -->
+    <nav class="deck-controls" aria-label="Slide navigation">
+        <button id="prevBtn" aria-label="Previous slide">&larr; Prev</button>
+        <span id="slideCounter">01 / 12</span>
+        <button id="nextBtn" aria-label="Next slide">Next &rarr;</button>
+    </nav>
+
+    <script>
+        /* ===========================================
+           SLIDE PRESENTATION CONTROLLER
+           =========================================== */
+        class SlidePresentation {
+            constructor() {
+                this.slides = document.querySelectorAll('.slide');
+                this.currentSlide = 0;
+                this.stage = document.getElementById('deckStage');
+                this.counter = document.getElementById('slideCounter');
+                this.progress = document.getElementById('progressBar');
+                this.isEditing = false;
+
+                this.setupStageScale();
+                this.setupKeyboardNav();
+                this.setupButtons();
+                this.setupWheelAndTouch();
+                this.setupInlineEdit();
+                this.showSlide(0);
+            }
+
+            setupStageScale() {
+                const scale = () => {
+                    const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+                    const x = (window.innerWidth - 1920 * factor) / 2;
+                    const y = (window.innerHeight - 1080 * factor) / 2;
+                    this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+                };
+                scale();
+                window.addEventListener('resize', scale);
+            }
+
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    if (this.isEditing && e.target.getAttribute('contenteditable') === 'true') {
+                        if (e.key === 'Escape') this.toggleEditMode();
+                        return;
+                    }
+                    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                        e.preventDefault();
+                        this.showSlide(this.currentSlide + 1);
+                    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                        e.preventDefault();
+                        this.showSlide(this.currentSlide - 1);
+                    } else if (e.key === 'Home') {
+                        this.showSlide(0);
+                    } else if (e.key === 'End') {
+                        this.showSlide(this.slides.length - 1);
+                    } else if (e.key === 'e' || e.key === 'E') {
+                        this.toggleEditMode();
+                    }
+                });
+            }
+
+            setupButtons() {
+                document.getElementById('prevBtn').addEventListener('click', () => this.showSlide(this.currentSlide - 1));
+                document.getElementById('nextBtn').addEventListener('click', () => this.showSlide(this.currentSlide + 1));
+            }
+
+            setupWheelAndTouch() {
+                let wheelLock = false;
+                window.addEventListener('wheel', (e) => {
+                    if (wheelLock || this.isEditing) return;
+                    wheelLock = true;
+                    if (e.deltaY > 20) this.showSlide(this.currentSlide + 1);
+                    else if (e.deltaY < -20) this.showSlide(this.currentSlide - 1);
+                    setTimeout(() => wheelLock = false, 380);
+                }, { passive: true });
+
+                let touchStartX = 0;
+                window.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
+                window.addEventListener('touchend', (e) => {
+                    const dx = e.changedTouches[0].clientX - touchStartX;
+                    if (Math.abs(dx) > 50) {
+                        if (dx < 0) this.showSlide(this.currentSlide + 1);
+                        else this.showSlide(this.currentSlide - 1);
+                    }
+                }, { passive: true });
+            }
+
+            setupInlineEdit() {
+                const hotzone = document.querySelector('.edit-hotzone');
+                const editToggle = document.getElementById('editToggle');
+                let hideTimeout = null;
+
+                editToggle.addEventListener('click', () => this.toggleEditMode());
+                hotzone.addEventListener('click', () => this.toggleEditMode());
+                hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+                hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!this.isEditing) editToggle.classList.remove('show'); }, 400); });
+                editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+                editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!this.isEditing) editToggle.classList.remove('show'); }, 400); });
+            }
+
+            toggleEditMode() {
+                this.isEditing = !this.isEditing;
+                const btn = document.getElementById('editToggle');
+                btn.classList.toggle('active', this.isEditing);
+                btn.textContent = this.isEditing ? 'Editing ON (Esc)' : 'Edit Mode (E)';
+                document.querySelectorAll('h1, h2, h3, p, li, td, .stat-big, .stat-label').forEach(el => {
+                    el.setAttribute('contenteditable', this.isEditing ? 'true' : 'false');
+                });
+            }
+
+            showSlide(index) {
+                this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+                this.slides.forEach((slide, i) => {
+                    slide.classList.toggle('active', i === this.currentSlide);
+                    slide.classList.toggle('visible', i === this.currentSlide);
+                });
+                const cur = String(this.currentSlide + 1).padStart(2, '0');
+                const tot = String(this.slides.length).padStart(2, '0');
+                this.counter.textContent = `${cur} / ${tot}`;
+                this.progress.style.width = `${((this.currentSlide + 1) / this.slides.length) * 100}%`;
+            }
+        }
+
+        new SlidePresentation();
+    </script>
+</body>
+</html>
